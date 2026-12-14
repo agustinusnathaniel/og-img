@@ -10,14 +10,14 @@ Reduce Vercel Fluid Compute usage from 1h 12m/month (41.8% of free tier 4h limit
 
 ## Current State Summary
 
-| Metric | Value |
-|---|---|
-| Runtime | Edge |
-| Font loading | HTTP fetch per request (~140KB round-trips) |
-| Cache headers | None |
-| Blur filter | Always-on, radius = min(w,h)/3.2 |
-| `vercel.json` | Does not exist |
-| Unused exports | `outfitRegular` (never imported by route) |
+| Metric         | Value                                       |
+| -------------- | ------------------------------------------- |
+| Runtime        | Edge                                        |
+| Font loading   | HTTP fetch per request (~140KB round-trips) |
+| Cache headers  | None                                        |
+| Blur filter    | Always-on, radius = min(w,h)/3.2            |
+| `vercel.json`  | Does not exist                              |
+| Unused exports | `outfitRegular` (never imported by route)   |
 
 ---
 
@@ -37,6 +37,7 @@ Reduce Vercel Fluid Compute usage from 1h 12m/month (41.8% of free tier 4h limit
 - Use `s-maxage=31536000` (1 year) for Vercel's edge cache, `max-age=0` for browsers, `immutable` to prevent revalidation.
 
 **Implementation**:
+
 ```tsx
 // After the ImageResponse is created
 const response = new ImageResponse(/* ... */);
@@ -48,6 +49,7 @@ return response;
 ```
 
 **Success criteria**:
+
 - [ ] `curl -I` on the deployed endpoint shows `Cache-Control: public, s-maxage=31536000, max-age=0, immutable`
 - [ ] Second request to the same URL returns a cache hit (check `x-vercel-cache: HIT` header)
 - [ ] Existing URLs still work identically
@@ -77,6 +79,7 @@ Revert `src/app/api/generate/route.tsx` to the previous commit. No other files a
 - Cache the `ArrayBuffer` in a module-level variable so it's only read once per cold start.
 
 **Implementation**:
+
 ```ts
 import fs from 'node:fs';
 import path from 'node:path';
@@ -112,6 +115,7 @@ export const nodeFontLoader = (url: string) => {
 - Remove the unused `outfitRegular` export.
 
 **Implementation**:
+
 ```ts
 import { nodeFontLoader } from './node-font-loader';
 
@@ -145,6 +149,7 @@ export const outfitBold = outfitFontLoader('Bold');
 ```
 
 **Success criteria**:
+
 - [ ] `tsc --noEmit` passes (type-check clean)
 - [ ] `pnpm build` succeeds
 - [ ] API route responds with correct image output (manual test)
@@ -179,6 +184,7 @@ export const outfitBold = outfitFontLoader('Bold');
 - Pass `blur` through to `templateProps`.
 
 **Implementation**:
+
 ```tsx
 const blur = searchParams.get('blur') !== 'false'; // default true
 const templateProps = { heading, text, template, center, width, height, blur };
@@ -199,6 +205,7 @@ const templateProps = { heading, text, template, center, width, height, blur };
 - When `blur=true`, reduce divisor from `/3.2` to `/8` (less aggressive blur = faster render).
 
 **Implementation**:
+
 ```tsx
 const ColorTemplate = ({
   heading,
@@ -236,6 +243,7 @@ const ColorTemplate = ({
 - Add `blur` to destructured props and pass it through to `ColorTemplate`.
 
 **Success criteria**:
+
 - [ ] `tsc --noEmit` passes
 - [ ] `?blur=false` produces image without blur filter
 - [ ] Default (no `blur` param) still renders with blur (backward compatible)
@@ -293,13 +301,13 @@ Full revert is just `git revert` of the entire changeset since each phase is ind
 
 ## Risk Assessment
 
-| Risk | Likelihood | Impact | Mitigation |
-|---|---|---|---|
-| Node.js font loading fails in Vercel | Low | High | Fallback: keep HTTP loader as `font-loader-http.ts`, conditionally use based on `process.env.VERCEL` |
-| Cache headers cause stale images | Low | Medium | Use `immutable` + query param versioning for explicit invalidation |
-| Blur change breaks existing embeds | Very Low | Low | Default behavior preserved (`blur=true`), `?blur=false` is opt-in |
-| `fs.readFileSync` path resolution differs in Vercel | Medium | Medium | Use `process.cwd()` which Vercel sets to project root; test on preview branch first |
-| Node.js runtime slower than Edge for simple requests | Low | Medium | Font loading savings (~140KB round-trip) far outweigh runtime overhead; monitor in dashboard |
+| Risk                                                 | Likelihood | Impact | Mitigation                                                                                           |
+| ---------------------------------------------------- | ---------- | ------ | ---------------------------------------------------------------------------------------------------- |
+| Node.js font loading fails in Vercel                 | Low        | High   | Fallback: keep HTTP loader as `font-loader-http.ts`, conditionally use based on `process.env.VERCEL` |
+| Cache headers cause stale images                     | Low        | Medium | Use `immutable` + query param versioning for explicit invalidation                                   |
+| Blur change breaks existing embeds                   | Very Low   | Low    | Default behavior preserved (`blur=true`), `?blur=false` is opt-in                                    |
+| `fs.readFileSync` path resolution differs in Vercel  | Medium     | Medium | Use `process.cwd()` which Vercel sets to project root; test on preview branch first                  |
+| Node.js runtime slower than Edge for simple requests | Low        | Medium | Font loading savings (~140KB round-trip) far outweigh runtime overhead; monitor in dashboard         |
 
 ---
 
@@ -315,9 +323,9 @@ Full revert is just `git revert` of the entire changeset since each phase is ind
 
 ## Success Metrics
 
-| Metric | Before | Target | How to Measure |
-|---|---|---|---|
-| Fluid Compute usage | 1h 12m/month | <36m/month | Vercel dashboard > Usage > Fluid Compute |
-| Cache hit rate | 0% | >70% | Vercel dashboard > Headers (`x-vercel-cache: HIT`) |
-| Function execution time | Baseline | -30% | Vercel dashboard > Functions > Avg Duration |
-| Deploy size | Baseline | -10% (optional font cleanup) | Vercel deploy logs |
+| Metric                  | Before       | Target                       | How to Measure                                     |
+| ----------------------- | ------------ | ---------------------------- | -------------------------------------------------- |
+| Fluid Compute usage     | 1h 12m/month | <36m/month                   | Vercel dashboard > Usage > Fluid Compute           |
+| Cache hit rate          | 0%           | >70%                         | Vercel dashboard > Headers (`x-vercel-cache: HIT`) |
+| Function execution time | Baseline     | -30%                         | Vercel dashboard > Functions > Avg Duration        |
+| Deploy size             | Baseline     | -10% (optional font cleanup) | Vercel deploy logs                                 |
