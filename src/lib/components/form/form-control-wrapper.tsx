@@ -1,10 +1,10 @@
-import {
-  Field,
-  type FieldErrorTextProps,
-  type FieldHelperTextProps,
-  type FieldLabelProps,
-  type FieldRootProps,
+import type {
+  FieldErrorTextProps,
+  FieldHelperTextProps,
+  FieldLabelProps,
+  FieldRootProps,
 } from '@chakra-ui/react';
+import { Field } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
 
 export type FormControlWrapperProps = {

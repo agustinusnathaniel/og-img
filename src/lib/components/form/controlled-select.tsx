@@ -2,12 +2,8 @@
 
 import { createListCollection, Portal, Select } from '@chakra-ui/react';
 import { useMemo } from 'react';
-import {
-  type Control,
-  Controller,
-  type FieldPath,
-  type FieldValues,
-} from 'react-hook-form';
+import type { Control, FieldPath, FieldValues } from 'react-hook-form';
+import { Controller } from 'react-hook-form';
 
 import type { FormControlWrapperProps } from '@/lib/components/form/form-control-wrapper';
 import FormControlWrapper from '@/lib/components/form/form-control-wrapper';
